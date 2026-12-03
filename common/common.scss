@@ -152,10 +152,8 @@ body .sidebar-wrapper {
 }
 
 /* ------------------------------------------------------------------
-   Topic Cards: each card is framed in a soft version of its category
-   colour, with the category name in a tinted band across the top.
-   The full colour only shows on hover. Category colours come from
-   javascripts/discourse/api-initializers/el-topic-card-colours.gjs
+   Topic Cards: plain black frame, and on desktop the thumbnail fills
+   the whole left side of the card (no gap under the image)
    ------------------------------------------------------------------ */
 
 .topic-cards-list .topic-list-body {
@@ -163,94 +161,39 @@ body .sidebar-wrapper {
 }
 
 .topic-list.topic-cards-list .topic-list-body .topic-list-item.topic-card {
-  --el-c: var(--el-card-colour, var(--primary-low-mid));
-  --el-band: 2.25rem;
-  --el-pad: 0px;
-  --el-tint: color-mix(in srgb, var(--el-c) 12%, var(--secondary));
-  --el-rule: color-mix(in srgb, var(--el-c) 22%, var(--secondary));
-  --el-frame: color-mix(in srgb, var(--el-c) 45%, var(--secondary));
-  --el-label: color-mix(in srgb, var(--el-c) 45%, var(--primary));
-
-  position: relative;
-  padding-top: calc(var(--el-band) + var(--el-pad));
-  border: 2px solid var(--el-frame); // also replaces the theme's bottom border
-  background:
-    linear-gradient(var(--el-rule), var(--el-rule)) 0 var(--el-band) / 100% 1px no-repeat,
-    linear-gradient(var(--el-tint), var(--el-tint)) 0 0 / 100% var(--el-band) no-repeat,
-    var(--secondary);
-  box-shadow:
-    0 1px 2px rgb(0, 0, 0, 0.04),
-    0 6px 18px color-mix(in srgb, var(--el-c) 10%, transparent);
+  border: 2px solid #000; // also replaces the theme's bottom border
+  box-shadow: none;
   transition:
-    border-color 0.2s ease,
     box-shadow 0.2s ease,
     transform 0.2s ease;
 
-  .mobile-view & {
-    --el-pad: 0.75rem;
-  }
-
   &:hover,
   &.selected {
-    border-color: var(--el-c);
-    box-shadow:
-      0 2px 4px rgb(0, 0, 0, 0.04),
-      0 12px 28px color-mix(in srgb, var(--el-c) 22%, transparent);
+    box-shadow: 0 10px 24px rgb(0, 0, 0, 0.12);
     transform: translateY(-2px);
   }
+}
 
-  // no category label (e.g. the list inside a category): just the soft frame
-  &:not(:has(.link-bottom-line .badge-category__wrapper, .topic-card__tags .badge-category__wrapper)) {
-    padding-top: var(--el-pad);
-    background: var(--secondary);
-  }
+html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thumbnail {
+  position: relative;
+  align-self: stretch;
+  min-height: 12rem;
+  max-height: none;
+  padding: 0;
 
-  .main-link,
-  .link-bottom-line,
-  .topic-card__tags {
-    position: static; // so the label is placed against the card itself
-  }
-
-  // the category label, lifted into the band
-  .link-bottom-line .badge-category__wrapper,
-  .topic-card__tags .badge-category__wrapper {
+  > a {
     position: absolute;
-    top: 0;
-    left: 1.25rem;
-    max-width: calc(100% - 2.5rem);
-    height: var(--el-band);
-    display: flex;
-    align-items: center;
-    margin: 0;
-    font-size: var(--font-down-2);
-
-    .badge-category {
-      align-items: center;
-      gap: 0.5em;
-    }
-
-    .badge-category__name {
-      color: var(--el-label);
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .d-icon {
-      color: var(--el-label);
-    }
-
-    .badge-category.--style-square::before {
-      width: 0.6em;
-      height: 0.6em;
-      border-radius: 50%;
-      background: var(--el-c);
-    }
+    inset: 0;
+    display: block;
   }
 
-  .topic-card__thumbnail .main-thumbnail {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: calc(var(--d-border-radius-large) - 2px);
+  .main-thumbnail {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: calc(var(--d-border-radius-large) - 2px) 0 0
+      calc(var(--d-border-radius-large) - 2px);
   }
 }
 
