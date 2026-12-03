@@ -2,20 +2,24 @@ import Component from "@glimmer/component";
 import { modifier } from "ember-modifier";
 
 // "Endpapers": marbled ink, like the decorated paper inside old book covers,
-// drifting slowly. Moving the mouse over it swirls the ink.
+// with the words "endless library" floating in it. The ink drifts slowly, and
+// moving the mouse over it stirs the ink (words included); they settle back
+// when the mouse leaves.
 // A block for the Right Sidebar Blocks component, named el-endpapers.
 //
 // Optional block params:
+//   text     the words in the ink (default "endless library")
 //   height   in pixels (default 160)
-//   caption  a little label in the corner, e.g. "Endless Library"
-//   colours  four hex colours, comma separated: paper, ink, accent, veins
-//            (default #f3ecdd,#24324d,#a2423d,#111111)
+//   colours  four hex colours, comma separated: paper, ink, marbling, veins
+//            (default #ffffff,#111111,#8c8c8c,#000000)
 //
 // It only animates while it's on screen, draws one still frame for people who
-// have asked their device to reduce motion, and falls back to a plain paper
-// colour where WebGL isn't available.
+// have asked their device to reduce motion, and falls back to the words on
+// plain paper where WebGL isn't available.
 
-const DEFAULT_COLOURS = ["#f3ecdd", "#24324d", "#a2423d", "#111111"];
+const DEFAULT_TEXT = "endless library";
+const DEFAULT_COLOURS = ["#ffffff", "#111111", "#8c8c8c", "#000000"];
+const FONT = 'Georgia, "Times New Roman", serif';
 
 const VERTEX = `
 attribute vec2 a_pos;
@@ -34,6 +38,8 @@ precision mediump float;
 uniform vec2 u_res;
 uniform float u_time;
 uniform vec2 u_pointer;
+uniform float u_stir;
+uniform sampler2D u_text;
 uniform vec3 u_c0;
 uniform vec3 u_c1;
 uniform vec3 u_c2;
@@ -65,26 +71,27 @@ float fbm(vec2 p) {
   return v;
 }
 
-// which colour each stripe gets: mostly paper, with ink and accent between
+// the background stripes: pale greys on paper, so the words stay readable
 vec3 stripe(float id) {
   float k = mod(id, 6.0);
-  if (k < 1.0) return u_c1;
+  if (k < 1.0) return mix(u_c2, u_c0, 0.55);
   if (k < 2.0) return u_c0;
-  if (k < 3.0) return u_c2;
+  if (k < 3.0) return mix(u_c1, u_c0, 0.88);
   if (k < 4.0) return u_c0;
-  if (k < 5.0) return mix(u_c1, u_c0, 0.55);
+  if (k < 5.0) return mix(u_c2, u_c0, 0.75);
   return u_c0;
 }
 
 void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / u_res.y;
 
-  // the ink twists around the pointer
+  // the ink twists around the pointer, harder while the mouse is stirring
   vec2 d = uv - u_pointer;
-  float twist = 1.3 * exp(-dot(d, d) * 3.0);
+  float twist = u_stir * 2.2 * exp(-dot(d, d) * 4.0);
   float cs = cos(twist);
   float sn = sin(twist);
-  vec2 p = (u_pointer + mat2(cs, -sn, sn, cs) * d) * 1.1;
+  vec2 swirled = u_pointer + mat2(cs, -sn, sn, cs) * d;
+  vec2 p = swirled * 1.1;
 
   // marbling: noise folded into itself
   float t = u_time * 0.05;
@@ -95,18 +102,25 @@ void main() {
   );
   float f = fbm(p + 2.5 * w);
 
-  // flowing stripes of colour, like ink combed across the size bath
+  // flowing stripes, like ink combed across the size bath
   float v = (p.y + 1.8 * f + 0.6 * w.x) * 4.2;
   float id = floor(v);
   float s = fract(v);
   vec3 col = mix(stripe(id), stripe(id + 1.0), smoothstep(0.7, 1.0, s));
 
-  // a fine dark vein where two colours meet
+  // a fine vein where two stripes meet
   float edge = min(s, 1.0 - s);
-  col = mix(col, u_c3, (1.0 - smoothstep(0.0, 0.035, edge)) * 0.45);
+  col = mix(col, u_c3, (1.0 - smoothstep(0.0, 0.03, edge)) * 0.22);
+
+  // the words, carried along by the same currents
+  vec2 tuv = (swirled * u_res.y + 0.5 * u_res) / u_res;
+  tuv += (q - 0.5) * 0.04;
+  float ink = smoothstep(0.32, 0.68, texture2D(u_text, tuv).r);
+  vec3 inkCol = mix(u_c1, mix(u_c1, u_c0, 0.35), smoothstep(0.55, 0.8, w.y) * 0.5);
+  col = mix(col, inkCol, ink);
 
   // a little paper grain
-  col *= 0.97 + 0.03 * hash(gl_FragCoord.xy);
+  col *= 0.975 + 0.025 * hash(gl_FragCoord.xy);
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -135,7 +149,45 @@ function compile(gl, type, source) {
   return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
 }
 
-const marbling = modifier((canvas, positional, { colours, height }) => {
+// Writes the words, white on black, as big as fits: on one line if they fit
+// nicely, otherwise split over two.
+function drawWords(target, text, w, h) {
+  target.width = w;
+  target.height = h;
+  const ctx = target.getContext("2d");
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const fontAt = (size) => `italic 700 ${size}px ${FONT}`;
+  const widest = (lines, size) => {
+    ctx.font = fontAt(size);
+    return Math.max(...lines.map((l) => ctx.measureText(l).width));
+  };
+
+  const words = text.trim().split(/\s+/);
+  const half = Math.ceil(words.length / 2);
+  const twoLines = [words.slice(0, half).join(" "), words.slice(half).join(" ")];
+
+  let lines = [words.join(" ")];
+  let size = h * 0.34;
+  if (widest(lines, size) > w * 0.86 && words.length > 1) {
+    lines = twoLines;
+    size = h * 0.3;
+  }
+  size = Math.min(size, (size * w * 0.86) / widest(lines, size));
+
+  ctx.font = fontAt(size);
+  const lineHeight = size * 1.05;
+  lines.forEach((line, i) => {
+    const y = h / 2 + (i - (lines.length - 1) / 2) * lineHeight;
+    ctx.fillText(line, w / 2, y);
+  });
+}
+
+const marbling = modifier((canvas, positional, { text, colours, height }) => {
   const box = canvas.parentElement;
   box.style.height = `${parseInt(height, 10) || 160}px`;
 
@@ -176,7 +228,33 @@ const marbling = modifier((canvas, positional, { colours, height }) => {
   const uRes = uniform("u_res");
   const uTime = uniform("u_time");
   const uPointer = uniform("u_pointer");
+  const uStir = uniform("u_stir");
+  gl.uniform1i(uniform("u_text"), 0);
   palette(colours).forEach((c, i) => gl.uniform3fv(uniform(`u_c${i}`), c));
+
+  // the words live in a texture, redrawn whenever the size changes
+  const words = String(text || DEFAULT_TEXT);
+  const wordCanvas = document.createElement("canvas");
+  const texture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+
+  function uploadWords(w, h) {
+    drawWords(wordCanvas, words, w, h);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.LUMINANCE,
+      gl.LUMINANCE,
+      gl.UNSIGNED_BYTE,
+      wordCanvas
+    );
+  }
 
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
@@ -186,21 +264,27 @@ const marbling = modifier((canvas, positional, { colours, height }) => {
   let last = 0;
   let frame = null;
   let hovering = false;
+  let stir = 0.3;
   const pointer = [0, 0];
   const target = [0, 0];
 
-  function draw() {
+  function draw(force = false) {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const w = Math.round(canvas.clientWidth * dpr);
     const h = Math.round(canvas.clientHeight * dpr);
-    if (canvas.width !== w || canvas.height !== h) {
+    if (!w || !h) {
+      return;
+    }
+    if (force || canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
       gl.viewport(0, 0, w, h);
+      uploadWords(w, h);
     }
     gl.uniform2f(uRes, w, h);
     gl.uniform1f(uTime, time);
     gl.uniform2f(uPointer, pointer[0], pointer[1]);
+    gl.uniform1f(uStir, stir);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -208,7 +292,7 @@ const marbling = modifier((canvas, positional, { colours, height }) => {
     time += last ? Math.min((now - last) / 1000, 0.1) : 0;
     last = now;
 
-    // with no mouse over it, the swirl wanders about by itself
+    // with no mouse over it, a gentle current wanders about by itself
     if (!hovering) {
       const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
       target[0] = Math.cos(time * 0.21) * 0.3 * aspect;
@@ -216,6 +300,7 @@ const marbling = modifier((canvas, positional, { colours, height }) => {
     }
     pointer[0] += (target[0] - pointer[0]) * 0.04;
     pointer[1] += (target[1] - pointer[1]) * 0.04;
+    stir += ((hovering ? 1 : 0.3) - stir) * 0.03;
 
     draw();
     frame = requestAnimationFrame(tick);
@@ -259,6 +344,9 @@ const marbling = modifier((canvas, positional, { colours, height }) => {
 
   draw();
 
+  // redraw the words once the font has loaded, in case it came in late
+  document.fonts?.ready.then(() => gl.isContextLost() || draw(true));
+
   return () => {
     pause();
     onScreen.disconnect();
@@ -270,15 +358,17 @@ const marbling = modifier((canvas, positional, { colours, height }) => {
 });
 
 export default class ElEndpapers extends Component {
+  get text() {
+    return this.args.text || DEFAULT_TEXT;
+  }
+
   <template>
     <div class="el-endpapers" aria-hidden="true">
       <canvas
         class="el-endpapers__canvas"
-        {{marbling colours=@colours height=@height}}
+        {{marbling text=this.text colours=@colours height=@height}}
       ></canvas>
-      {{#if @caption}}
-        <span class="el-endpapers__caption">{{@caption}}</span>
-      {{/if}}
+      <span class="el-endpapers__fallback">{{this.text}}</span>
     </div>
   </template>
 }
