@@ -207,3 +207,72 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
     }
   }
 }
+
+/* ------------------------------------------------------------------
+   Right Sidebar Blocks: each block sits in a card like the topic cards
+   ------------------------------------------------------------------ */
+
+.tc-right-sidebar {
+  margin-top: 1.5rem; // lines up with the first topic card
+
+  .rs-component {
+    margin-bottom: 1.25rem;
+    padding: 1rem 1.25rem 1.25rem;
+    border: 2px solid #000;
+    border-radius: var(--d-border-radius-large, 20px);
+    background: var(--secondary);
+
+    h3 {
+      margin: 0 0 0.85rem;
+      padding: 0;
+      border: 0;
+      font-size: var(--font-up-1);
+    }
+  }
+
+  // the endpapers bring their own frame
+  .rs-el-endpapers {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  // the librarian apps show nothing to anyone else, so hide the empty card
+  .rs-el-librarian-apps:not(:has(.el-apps)) {
+    display: none;
+  }
+}
+
+/* Endpapers block (Right Sidebar Blocks: el-endpapers) */
+.el-endpapers {
+  position: relative;
+  height: 160px;
+  overflow: hidden;
+  border: 2px solid #000;
+  border-radius: var(--d-border-radius-large, 20px);
+  background: #f3ecdd; // what shows if WebGL isn't available
+
+  &__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  &.--no-webgl .el-endpapers__canvas {
+    display: none;
+  }
+
+  &__caption {
+    position: absolute;
+    left: 0.85rem;
+    bottom: 0.75rem;
+    padding: 0.2em 0.75em;
+    border: 2px solid #000;
+    border-radius: 999px;
+    background: var(--secondary);
+    color: var(--primary);
+    font-size: var(--font-down-1);
+    font-weight: 600;
+    pointer-events: none;
+  }
+}
