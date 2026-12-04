@@ -247,7 +247,7 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
 .el-spiral {
   position: relative;
   display: block;
-  aspect-ratio: 1;
+  height: 160px; // the block's height param overrides this
   overflow: hidden;
   border: 2px solid #000;
   border-radius: var(--d-border-radius-large, 20px);
@@ -260,7 +260,7 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
     height: 100%;
   }
 
-  // where WebGL isn't available: a plain black card with the sentence
+  // where WebGL isn't available: the sentence on a plain card
   &__fallback {
     display: none;
   }
@@ -273,9 +273,8 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
   &.--no-webgl {
     display: grid;
     place-items: center;
-    padding: 1.5rem;
-    background: #000;
-    color: #fff;
+    padding: 1rem 1.5rem;
+    color: #000;
     text-align: center;
     text-decoration: none;
 
@@ -285,7 +284,7 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
 
     .el-spiral__fallback {
       display: block;
-      font: italic 700 1.4rem / 1.25 Georgia, "Times New Roman", serif;
+      font: italic 700 1.3rem / 1.25 Georgia, "Times New Roman", serif;
     }
   }
 }

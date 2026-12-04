@@ -1,28 +1,29 @@
 import Component from "@glimmer/component";
 import { modifier } from "ember-modifier";
 
-// "Member spiral": a black spiral that turns slowly, with a sentence running
-// along it in white, inviting people to become members. The whole card is a
-// link. Moving the mouse over it whips the spiral into a whirlpool and spins it
-// up; it settles back when the mouse leaves.
+// "Member spiral": a sentence inviting people to become members, set in black
+// along a slowly turning spiral. The whole card is a link. Moving the mouse
+// over it whips the words into a whirlpool and speeds the spiral up; it settles
+// back when the mouse leaves.
 // A block for the Right Sidebar Blocks component, named el-member-spiral.
 //
 // Optional block params:
 //   text  the sentence (default "you want to become an endless library member")
 //   url   where it links (default https://shush.endlesslibrary.com.au/s)
+//   height  in pixels (default 160)
 //
 // It only animates while it's on screen, draws one still frame for people who
-// have asked their device to reduce motion, and falls back to a plain black
-// card with the sentence where WebGL isn't available.
+// have asked their device to reduce motion, and falls back to the sentence on a
+// plain card where WebGL isn't available.
 
 const DEFAULT_TEXT = "you want to become an endless library member";
 const DEFAULT_URL = "https://shush.endlesslibrary.com.au/s";
 const FONT = 'italic 700 SIZEpx Georgia, "Times New Roman", serif';
 
-const PITCH = 0.15; // distance between turns, as a fraction of the card's height
-const BAND = 0.8; // how much of each turn is black (the rest is a white gap)
-const SPEED = 0.7; // radians per second
-const SPEED_HOVER = 1.8;
+const PITCH = 0.17; // distance between turns, as a fraction of the card's height
+const BAND = 1; // how much of each turn the sentence's line takes up
+const SPEED = 0.25; // radians per second, turning outwards
+const SPEED_HOVER = 0.7;
 
 const VERTEX = `
 attribute vec2 a_pos;
@@ -69,22 +70,19 @@ void main() {
 
   // how far along the arm that is (its length from the middle), as a position
   // along the repeating sentence
-  float along = 3.14159265 * (rArm * rArm - u_pitch * u_pitch * 0.25) / u_pitch;
+  float along = 3.14159265 * (rArm * rArm - u_pitch * u_pitch * 0.8) / u_pitch;
   float u = fract(along / u_tile);
 
-  // the arm: black, with a hair of softening on its edges
-  float px = 1.5 / (u_pitch * u_res.y);
-  float arm = smoothstep(0.0, px, b) * (1.0 - smoothstep(u_band - px, u_band, b));
-
-  // the sentence, white inside the arm, letters' tops toward the middle
+  // the sentence, letters' tops toward the middle
   float v = 1.0 - b / u_band;
   float letters = smoothstep(0.35, 0.65, texture2D(u_text, vec2(u, v)).r);
 
-  // a solid black eye in the middle
-  float eye = 1.0 - smoothstep(u_pitch * 0.45, u_pitch * 0.45 + px * u_pitch, r);
-  float dot = 1.0 - smoothstep(u_pitch * 0.1, u_pitch * 0.1 + px * u_pitch, r);
+  // the spiral starts a little way out from the middle, so the words never
+  // get squeezed into the very centre
+  float px = 1.5 / u_res.y;
+  float started = smoothstep(u_pitch * 0.9, u_pitch * 0.9 + px, rArm);
 
-  float ink = mix(arm * (1.0 - letters), 1.0, eye) * (1.0 - dot);
+  float ink = letters * started;
   gl_FragColor = vec4(vec3(1.0 - ink), 1.0);
 }
 `;
@@ -108,7 +106,7 @@ function drawStrip(target, text, height) {
   ctx.font = fontAt(100);
   const ref = ctx.measureText(text);
   const tall = ref.actualBoundingBoxAscent + ref.actualBoundingBoxDescent;
-  const size = (100 * height * 0.74) / tall;
+  const size = (100 * height * 0.78) / tall;
 
   ctx.font = fontAt(size);
   const m = ctx.measureText(text);
@@ -133,14 +131,17 @@ function drawStrip(target, text, height) {
 
   // a dot in the gap
   ctx.beginPath();
-  ctx.arc(pad + m.width + gap / 2, height / 2, height * 0.07, 0, Math.PI * 2);
+  ctx.arc(pad + m.width + gap / 2, height / 2, height * 0.06, 0, Math.PI * 2);
   ctx.fill();
 
   return width;
 }
 
-const spiral = modifier((canvas, positional, { text }) => {
+const spiral = modifier((canvas, positional, { text, height }) => {
   const box = canvas.parentElement;
+  if (height) {
+    box.style.height = `${parseInt(height, 10) || 160}px`;
+  }
 
   const gl = canvas.getContext("webgl", {
     alpha: false,
@@ -252,7 +253,7 @@ const spiral = modifier((canvas, positional, { text }) => {
     pointer[0] += (target[0] - pointer[0]) * 0.15;
     pointer[1] += (target[1] - pointer[1]) * 0.15;
     stir += ((hovering ? 1 : 0) - stir) * 0.06;
-    rot += dt * (SPEED + (SPEED_HOVER - SPEED) * stir);
+    rot -= dt * (SPEED + (SPEED_HOVER - SPEED) * stir);
 
     draw();
     frame = requestAnimationFrame(tick);
@@ -320,7 +321,7 @@ export default class ElMemberSpiral extends Component {
       <canvas
         class="el-spiral__canvas"
         aria-hidden="true"
-        {{spiral text=this.text}}
+        {{spiral text=this.text height=@height}}
       ></canvas>
       <span class="el-spiral__fallback" aria-hidden="true">{{this.text}}</span>
     </a>
