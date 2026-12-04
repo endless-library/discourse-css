@@ -230,8 +230,8 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
     }
   }
 
-  // the endpapers bring their own frame
-  .rs-el-endpapers {
+  // the member spiral brings its own frame
+  .rs-el-member-spiral {
     padding: 0;
     border: 0;
     background: none;
@@ -243,24 +243,16 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
   }
 }
 
-/* Belledejour, the website's font, from this component's assets (about.json).
-   Only the endpapers canvas uses it, and the block asks for it by name. */
-@font-face {
-  font-family: "Belledejour";
-  src: url($belledejour) format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Endpapers block (Right Sidebar Blocks: el-endpapers) */
-.el-endpapers {
+/* Member spiral block (Right Sidebar Blocks: el-member-spiral) */
+.el-spiral {
   position: relative;
-  height: 160px;
+  display: block;
+  aspect-ratio: 1;
   overflow: hidden;
   border: 2px solid #000;
   border-radius: var(--d-border-radius-large, 20px);
   background: #fff;
+  cursor: pointer;
 
   &__canvas {
     display: block;
@@ -268,24 +260,32 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
     height: 100%;
   }
 
-  // where WebGL isn't available: just the words on plain paper
+  // where WebGL isn't available: a plain black card with the sentence
   &__fallback {
     display: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--tertiary);
+    outline-offset: 3px;
   }
 
   &.--no-webgl {
     display: grid;
     place-items: center;
+    padding: 1.5rem;
+    background: #000;
+    color: #fff;
+    text-align: center;
+    text-decoration: none;
 
-    .el-endpapers__canvas {
+    .el-spiral__canvas {
       display: none;
     }
 
-    .el-endpapers__fallback {
+    .el-spiral__fallback {
       display: block;
-      font: 400 2rem / 1.1 "Belledejour", Georgia, "Times New Roman", serif;
-      color: #111;
-      text-align: center;
+      font: italic 700 1.4rem / 1.25 Georgia, "Times New Roman", serif;
     }
   }
 }
