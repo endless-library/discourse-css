@@ -2,9 +2,10 @@ import Component from "@glimmer/component";
 import { modifier } from "ember-modifier";
 
 // "Endpapers": marbled ink, like the decorated paper inside old book covers,
-// with the words "endless library" floating in it. The ink drifts slowly, and
-// moving the mouse over it stirs the ink (words included); they settle back
-// when the mouse leaves.
+// with the words "endless library", set in Belledejour (the website's font),
+// melting and swirling in it. The ink flows all the time, and moving the mouse
+// over it whips the ink (words included) into a whirlpool; the words settle
+// back when the mouse leaves.
 // A block for the Right Sidebar Blocks component, named el-endpapers.
 //
 // Optional block params:
@@ -16,10 +17,13 @@ import { modifier } from "ember-modifier";
 // It only animates while it's on screen, draws one still frame for people who
 // have asked their device to reduce motion, and falls back to the words on
 // plain paper where WebGL isn't available.
+//
+// The font comes from the theme component's assets (about.json + common.scss);
+// until it has loaded, the words are drawn in Georgia.
 
 const DEFAULT_TEXT = "endless library";
 const DEFAULT_COLOURS = ["#ffffff", "#111111", "#8c8c8c", "#000000"];
-const FONT = 'Georgia, "Times New Roman", serif';
+const FONT = '"Belledejour", Georgia, "Times New Roman", serif';
 
 const VERTEX = `
 attribute vec2 a_pos;
@@ -87,7 +91,7 @@ void main() {
 
   // the ink twists around the pointer, harder while the mouse is stirring
   vec2 d = uv - u_pointer;
-  float twist = u_stir * 2.2 * exp(-dot(d, d) * 4.0);
+  float twist = u_stir * 3.2 * exp(-dot(d, d) * 3.2);
   float cs = cos(twist);
   float sn = sin(twist);
   vec2 swirled = u_pointer + mat2(cs, -sn, sn, cs) * d;
@@ -112,9 +116,15 @@ void main() {
   float edge = min(s, 1.0 - s);
   col = mix(col, u_c3, (1.0 - smoothstep(0.0, 0.03, edge)) * 0.22);
 
-  // the words, carried along by the same currents
+  // the words, carried along by the same currents, plus a faster ripple of
+  // their own that makes the letters stretch and melt. It grows when stirred.
   vec2 tuv = (swirled * u_res.y + 0.5 * u_res) / u_res;
-  tuv += (q - 0.5) * 0.04;
+  float k = u_time * 0.35;
+  vec2 ripple = vec2(
+    fbm(swirled * 2.3 + vec2(k, 3.1)),
+    fbm(swirled * 2.3 + vec2(7.7, -k))
+  ) - 0.47; // 0.47 is the average of this noise, so the words stay centred
+  tuv += (w - 0.47) * 0.12 + ripple * (0.1 + 0.26 * u_stir);
   float ink = smoothstep(0.32, 0.68, texture2D(u_text, tuv).r);
   vec3 inkCol = mix(u_c1, mix(u_c1, u_c0, 0.35), smoothstep(0.55, 0.8, w.y) * 0.5);
   col = mix(col, inkCol, ink);
@@ -161,7 +171,7 @@ function drawWords(target, text, w, h) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  const fontAt = (size) => `italic 700 ${size}px ${FONT}`;
+  const fontAt = (size) => `${size}px ${FONT}`;
   const widest = (lines, size) => {
     ctx.font = fontAt(size);
     return Math.max(...lines.map((l) => ctx.measureText(l).width));
@@ -169,21 +179,32 @@ function drawWords(target, text, w, h) {
 
   const words = text.trim().split(/\s+/);
   const half = Math.ceil(words.length / 2);
-  const twoLines = [words.slice(0, half).join(" "), words.slice(half).join(" ")];
-
-  let lines = [words.join(" ")];
-  let size = h * 0.34;
-  if (widest(lines, size) > w * 0.86 && words.length > 1) {
-    lines = twoLines;
-    size = h * 0.3;
+  const layouts = [[words.join(" ")]];
+  if (words.length > 1) {
+    layouts.push([words.slice(0, half).join(" "), words.slice(half).join(" ")]);
   }
-  size = Math.min(size, (size * w * 0.86) / widest(lines, size));
+
+  // the biggest size each layout allows, then whichever layout lets it be bigger
+  const fit = (lines) =>
+    Math.min(
+      (100 * w * 0.82) / widest(lines, 100),
+      (h * 0.8) / (lines.length * 1.1)
+    );
+  const best = layouts
+    .map((lines) => ({ lines, size: fit(lines) }))
+    .sort((x, y) => y.size - x.size)[0];
+  const lines = best.lines;
+  const size = best.size;
 
   ctx.font = fontAt(size);
-  const lineHeight = size * 1.05;
+  ctx.lineJoin = "round";
+  ctx.lineWidth = size * 0.045; // Belledejour is slender, so thicken the strokes a touch
+  ctx.strokeStyle = "#fff";
+  const lineHeight = size * 1.1;
   lines.forEach((line, i) => {
     const y = h / 2 + (i - (lines.length - 1) / 2) * lineHeight;
     ctx.fillText(line, w / 2, y);
+    ctx.strokeText(line, w / 2, y);
   });
 }
 
@@ -292,11 +313,11 @@ const marbling = modifier((canvas, positional, { text, colours, height }) => {
     time += last ? Math.min((now - last) / 1000, 0.1) : 0;
     last = now;
 
-    // with no mouse over it, a gentle current wanders about by itself
+    // with no mouse over it, a slow whirlpool circles the words by itself
     if (!hovering) {
       const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
-      target[0] = Math.cos(time * 0.21) * 0.3 * aspect;
-      target[1] = Math.sin(time * 0.33) * 0.25;
+      target[0] = Math.cos(time * 0.21) * 0.14 * aspect;
+      target[1] = Math.sin(time * 0.33) * 0.09;
     }
     pointer[0] += (target[0] - pointer[0]) * 0.04;
     pointer[1] += (target[1] - pointer[1]) * 0.04;
@@ -344,8 +365,12 @@ const marbling = modifier((canvas, positional, { text, colours, height }) => {
 
   draw();
 
-  // redraw the words once the font has loaded, in case it came in late
-  document.fonts?.ready.then(() => gl.isContextLost() || draw(true));
+  // the font is declared in common.scss but nothing on the page uses it yet,
+  // so ask for it, then redraw the words in it
+  document.fonts
+    ?.load(`64px ${FONT}`, words)
+    .then(() => gl.isContextLost() || draw(true))
+    .catch(() => {});
 
   return () => {
     pause();

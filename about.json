@@ -3,5 +3,7 @@
   "about_url": "https://github.com/YOURNAME/endless-background",
   "license_url": "https://github.com/YOURNAME/endless-background/blob/main/LICENSE",
   "component": true,
-  "assets": {}
+  "assets": {
+    "belledejour": "assets/Belledejour.ttf"
+  }
 }

@@ -243,6 +243,16 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
   }
 }
 
+/* Belledejour, the website's font, from this component's assets (about.json).
+   Only the endpapers canvas uses it, and the block asks for it by name. */
+@font-face {
+  font-family: "Belledejour";
+  src: url($belledejour) format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Endpapers block (Right Sidebar Blocks: el-endpapers) */
 .el-endpapers {
   position: relative;
@@ -273,7 +283,7 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
 
     .el-endpapers__fallback {
       display: block;
-      font: italic 700 1.6rem / 1.1 Georgia, "Times New Roman", serif;
+      font: 400 2rem / 1.1 "Belledejour", Georgia, "Times New Roman", serif;
       color: #111;
       text-align: center;
     }
