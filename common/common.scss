@@ -1,3 +1,6 @@
+/* Larger sections live in their own files under /scss */
+@import "event-page";
+
 /* "Become a member" nav link */
 .nav-item_subscribe a {
   background: var(--tertiary) !important;

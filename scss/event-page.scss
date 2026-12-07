@@ -1,0 +1,414 @@
+/* ------------------------------------------------------------------
+   Event page: "split poster" layout for the events plugin card
+   (Design direction A — see the Endless Library event-page canvas)
+
+   Restyles the markup the events plugin already renders inside a post.
+   Nothing here changes the plugin's behaviour: RSVP buttons, invitees,
+   dates, the image lightbox and the creator menu are all the plugin's own.
+
+   Layout follows the CARD's width (the plugin makes .discourse-post-event
+   a size container named `post-event`), not the screen:
+     · narrow  → one column: image, title, RSVP, details, about
+     · ≥ 40rem → image on the left, title + RSVP + details on the right,
+                 "About this event" across the bottom
+   Colours, fonts and radii come from Discourse's own variables so a
+   palette or font change in admin flows through here too.
+   ------------------------------------------------------------------ */
+
+// Selectors start at `body` on purpose: the plugin's stylesheet can load
+// after the theme's, so equal-weight rules would otherwise lose to it.
+
+// Anything you'd want to tune lives here.
+body .cooked .discourse-post-event {
+  --el-ev-border: 2px solid var(--primary); // house card frame
+  --el-ev-radius: var(--d-border-radius-large, 20px);
+  --el-ev-accent: var(--tertiary);
+  --el-ev-on-accent: var(--secondary);
+  --el-ev-surface: var(--primary-very-low); // icon tiles, image backdrop fallback
+  --el-ev-rule: 1px solid var(--primary-low);
+  --el-ev-pad: clamp(1rem, 4cqi, 2rem); // inside the card frame
+  --el-ev-col-gap: clamp(1.5rem, 5cqi, 3.5rem);
+  --el-ev-media: 45%; // image column width on wide cards
+  --el-ev-tile: 2.75rem; // icon tiles + touch targets (44px)
+}
+
+// Event topics get a wider page on desktop so the card can read as a poster.
+// (Affects only topics whose first post holds an event.)
+@media (min-width: 64rem) {
+  #topic:has(.cooked .discourse-post-event) {
+    --topic-body-width: 960px;
+  }
+}
+
+// Tile behind a section's leading icon (dates, location, url, chat…)
+@mixin el-ev-icon-row {
+  display: grid;
+  grid-template-columns: var(--el-ev-tile) minmax(0, 1fr);
+  column-gap: var(--space-4, 1rem);
+  align-items: center;
+  margin: 0;
+  padding: var(--space-4, 1rem) 0;
+  border-top: var(--el-ev-rule);
+
+  &::before {
+    content: "";
+    grid-area: 1 / 1;
+    width: var(--el-ev-tile);
+    height: var(--el-ev-tile);
+    border-radius: var(--d-border-radius-large, 12px);
+    background: var(--el-ev-surface);
+  }
+
+  > .d-icon {
+    position: relative;
+    grid-area: 1 / 1;
+    justify-self: center;
+    margin: 0;
+    padding: 0;
+    color: var(--primary);
+    font-size: var(--font-up-1);
+  }
+
+  > :not(.d-icon) {
+    grid-column: 2;
+  }
+}
+
+body .cooked .discourse-post-event {
+  display: block;
+  margin: var(--space-4, 1rem) 0;
+
+  > .discourse-post-event-widget {
+    position: relative;
+    display: flow-root; // contains the floated image on wide cards
+    margin: 0;
+    padding: var(--el-ev-pad);
+    border: var(--el-ev-border);
+    border-radius: var(--el-ev-radius);
+    box-shadow: none;
+    background: var(--secondary);
+    color: var(--primary);
+
+    > hr {
+      display: none;
+    }
+
+    // the plugin pads every section; the layout below sets its own spacing
+    > .event__section,
+    > section:last-child {
+      padding: 0;
+    }
+
+    /* ---------- Feature image ----------
+       Always shown whole (never cropped) on a backdrop of its own
+       dominant colour, which the plugin hands us as --event-image-color. */
+    > .event-image {
+      float: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: auto;
+      aspect-ratio: 1;
+      margin: 0 0 var(--space-6, 1.5rem);
+      padding: clamp(1rem, 6cqi, 3rem);
+      box-sizing: border-box;
+      border-radius: calc(var(--el-ev-radius) - 6px);
+      background: var(--event-image-color, var(--el-ev-surface));
+      container-type: normal;
+
+      > a {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        aspect-ratio: auto;
+        object-fit: contain;
+        object-position: center;
+        border-radius: 0;
+        background: none;
+      }
+    }
+
+    /* ---------- Header: date tile, title, status ---------- */
+    > .event-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4, 1rem);
+      margin: 0;
+      padding: 0;
+    }
+
+    .event-date {
+      flex: none;
+      justify-content: flex-start;
+      width: 4.5rem;
+      height: auto;
+      overflow: hidden;
+      border: var(--el-ev-border);
+      border-radius: calc(var(--el-ev-radius) * 0.7);
+      background: var(--secondary);
+
+      .month {
+        width: 100%;
+        padding: 0.2em 0;
+        background: var(--el-ev-accent);
+        color: var(--el-ev-on-accent);
+        font-size: var(--font-down-1);
+        font-weight: 600;
+        letter-spacing: 0.12em;
+      }
+
+      .day {
+        padding: 0.05em 0 0.15em;
+        font-family: var(--heading-font-family);
+        font-size: var(--font-up-5);
+        font-weight: 800;
+        line-height: 1.1;
+      }
+    }
+
+    // with an image, the date tile sits on the image's top-left corner
+    &:has(> .event-image) .event-date {
+      position: absolute;
+      z-index: 1;
+      top: calc(var(--el-ev-pad) + var(--space-3, 0.75rem));
+      left: calc(var(--el-ev-pad) + var(--space-3, 0.75rem));
+    }
+
+    .event-info {
+      margin: 0;
+
+      .name {
+        display: block;
+        font-family: var(--heading-font-family);
+        font-size: clamp(var(--font-up-5), 9cqi, 5rem);
+        font-weight: 800;
+        line-height: 0.95;
+        letter-spacing: -0.03em;
+        color: var(--title-color, var(--primary));
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+
+        a {
+          color: inherit;
+        }
+      }
+
+      .status-and-creators {
+        flex-wrap: wrap;
+        margin-top: var(--space-3, 0.75rem);
+        color: var(--primary-medium);
+        font-size: var(--font-down-1);
+      }
+    }
+
+    // creator's "…" menu, top-right of the card
+    .event-header__controls {
+      position: absolute;
+      z-index: 1;
+      top: var(--el-ev-pad);
+      right: var(--el-ev-pad);
+    }
+
+    /* ---------- RSVP buttons (plugin's own; we only restyle) ---------- */
+    > .event-actions {
+      justify-content: flex-start;
+      gap: var(--space-3, 0.75rem);
+      margin: var(--space-6, 1.5rem) 0;
+      border: 0;
+
+      .btn {
+        flex: 0 0 auto;
+        min-height: var(--el-ev-tile);
+        padding: 0.5em 1.4em;
+        border: 2px solid var(--primary);
+        border-radius: 999px;
+        background: var(--secondary);
+        color: var(--primary);
+        font-weight: 600;
+
+        .d-icon {
+          color: currentColor;
+        }
+
+        &:hover,
+        &:focus-visible {
+          background: var(--primary);
+          color: var(--secondary);
+        }
+      }
+
+      // the status you've picked (plugin marks it btn-primary / aria-pressed)
+      .btn-primary,
+      .btn[aria-pressed="true"] {
+        border-color: var(--el-ev-accent);
+        background: var(--el-ev-accent);
+        color: var(--el-ev-on-accent);
+      }
+
+      // "going" with a dropdown: keep the two halves joined
+      .d-combo-button {
+        flex: 0 0 auto;
+
+        > .btn:first-child {
+          border-radius: 999px 0 0 999px;
+        }
+
+        > .btn:last-child:not(:first-child) {
+          border-radius: 0 999px 999px 0;
+          border-left-width: 1px;
+        }
+      }
+    }
+
+    /* ---------- Details: when, where, link, chat, recurrence ---------- */
+    > .event-dates,
+    > .event-location,
+    > .event-url,
+    > .event-chat-channel,
+    > .event-recurrence,
+    > .no-rsvp {
+      @include el-ev-icon-row;
+    }
+
+    > .event-dates p {
+      font-weight: 600;
+    }
+
+    .cooked-date,
+    .event-url .url {
+      font-size: inherit;
+    }
+
+    > .event-recurrence {
+      color: var(--primary-medium);
+    }
+
+    // who's going: the plugin's people button becomes the tile
+    > .event-invitees {
+      min-height: 0;
+      padding: var(--space-4, 1rem) 0;
+      border-top: var(--el-ev-rule);
+      overflow: visible;
+
+      .event-invitees-avatars-container {
+        grid-template-columns: var(--el-ev-tile) minmax(0, 1fr);
+        column-gap: var(--space-4, 1rem);
+      }
+
+      .event-invitees-icon {
+        position: relative;
+        width: var(--el-ev-tile);
+        height: var(--el-ev-tile);
+        border-radius: var(--d-border-radius-large, 12px);
+        background: var(--el-ev-surface);
+
+        .going {
+          position: absolute;
+          right: -0.35em;
+          bottom: -0.35em;
+          min-width: 1.4em;
+          padding: 0 0.3em;
+          border-radius: 999px;
+          background: var(--primary);
+          color: var(--secondary);
+          font-size: var(--font-down-1);
+          font-weight: 600;
+          line-height: 1.4;
+        }
+      }
+
+      .topic-invitee-avatar .avatar {
+        width: 2rem;
+        height: 2rem;
+      }
+    }
+
+    /* ---------- About this event (the description) ---------- */
+    > .event-description {
+      clear: both;
+      display: block;
+      margin: var(--space-6, 1.5rem) 0 0;
+      padding: var(--space-6, 1.5rem) 0 0;
+      border-top: var(--el-ev-rule);
+
+      > .d-icon,
+      .event-description__toggle {
+        display: none;
+      }
+
+      // TODO: move this label to a theme setting / locale string if the
+      // forum ever runs in another language
+      &::before {
+        content: "About this event";
+        display: block;
+        margin-bottom: var(--space-3, 0.75rem);
+        font-family: var(--heading-font-family);
+        font-size: var(--font-up-3);
+        font-weight: 700;
+        line-height: 1.2;
+      }
+
+      // show the whole description; the plugin clamps it to 3 lines
+      .event-description__text,
+      &.is-clamped .event-description__text {
+        display: block;
+        -webkit-line-clamp: unset;
+        max-width: 62ch;
+        overflow: visible;
+        color: var(--primary-high);
+        font-size: var(--font-up-1);
+        line-height: 1.6;
+      }
+    }
+
+    /* ---------- Ended events ---------- */
+    &.is-ended {
+      background: var(--primary-very-low);
+
+      .event-date .month {
+        background: var(--primary-medium);
+        color: var(--secondary);
+      }
+    }
+  }
+}
+
+/* ---------- Wide card: image left, details right ---------- */
+@container post-event (width >= 40rem) {
+  body .cooked .discourse-post-event > .discourse-post-event-widget:has(> .event-image) {
+    > .event-image {
+      float: left;
+      width: var(--el-ev-media);
+      aspect-ratio: 4 / 5;
+      margin: 0 var(--el-ev-col-gap) 0 0;
+    }
+
+    > :not(.event-image, .event-description, hr) {
+      margin-left: calc(var(--el-ev-media) + var(--el-ev-col-gap));
+    }
+
+    > .event-header {
+      padding-top: var(--space-2, 0.5rem);
+      padding-right: calc(var(--el-ev-tile) + var(--space-2, 0.5rem)); // clear the "…" menu
+    }
+
+    > .event-description {
+      display: grid;
+      grid-template-columns: var(--el-ev-media) minmax(0, 1fr);
+      column-gap: var(--el-ev-col-gap);
+      margin-top: var(--space-8, 2rem);
+      padding-top: var(--space-8, 2rem);
+
+      &::before {
+        margin: 0;
+      }
+    }
+  }
+}
