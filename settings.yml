@@ -1,0 +1,9 @@
+event_poster_enabled:
+  type: bool
+  default: true
+  description: "Open event topics with the poster layout. Off: the events plugin's own card shows unchanged."
+
+event_poster_about_label:
+  type: string
+  default: "About this event"
+  description: "Heading above an event's description on the poster."
