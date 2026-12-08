@@ -1,6 +1,11 @@
 /* Larger sections live in their own files under /scss */
 @import "event-page";
 
+// Card design tokens: used by topic cards, sidebar blocks and category cards
+$el-card-border: 1px solid #000;
+$el-card-radius: 12px;
+$el-card-hover: 0 10px 24px rgb(0, 0, 0, 0.12);
+
 /* "Become a member" nav link */
 .nav-item_subscribe a {
   background: var(--tertiary) !important;
@@ -164,7 +169,7 @@ body .sidebar-wrapper {
 }
 
 .topic-list.topic-cards-list .topic-list-body .topic-list-item.topic-card {
-  border: 2px solid #000; // also replaces the theme's bottom border
+  border: $el-card-border; // also replaces the theme's bottom border
   box-shadow: none;
   transition:
     box-shadow 0.2s ease,
@@ -195,8 +200,7 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: calc(var(--d-border-radius-large) - 2px) 0 0
-      calc(var(--d-border-radius-large) - 2px);
+    border-radius: calc(#{$el-card-radius} - 1px) 0 0 calc(#{$el-card-radius} - 1px);
   }
 }
 
@@ -221,8 +225,8 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
   .rs-component {
     margin-bottom: 1.25rem;
     padding: 1rem 1.25rem 1.25rem;
-    border: 2px solid #000;
-    border-radius: var(--d-border-radius-large, 20px);
+    border: $el-card-border;
+    border-radius: $el-card-radius;
     background: var(--secondary);
 
     h3 {
@@ -252,8 +256,8 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
   display: block;
   height: 160px; // the block's height param overrides this
   overflow: hidden;
-  border: 2px solid #000;
-  border-radius: var(--d-border-radius-large, 20px);
+  border: $el-card-border;
+  border-radius: $el-card-radius;
   background: #fff;
   cursor: pointer;
 
@@ -296,10 +300,6 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
    Categories page: category cards + "Latest" cards
    (core markup differs from /latest, so Topic Cards doesn't apply here)
    ------------------------------------------------------------------ */
-$el-card-border: 2px solid #000;
-$el-card-radius: var(--d-border-radius-large, 20px);
-$el-card-hover: 0 10px 24px rgb(0, 0, 0, 0.12);
-
 @mixin el-card-lift {
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 
