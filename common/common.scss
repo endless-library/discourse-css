@@ -170,6 +170,7 @@ body .sidebar-wrapper {
 
 .topic-list.topic-cards-list .topic-list-body .topic-list-item.topic-card {
   border: $el-card-border; // also replaces the theme's bottom border
+  border-radius: $el-card-radius; // Topic Cards sets its own (20px) otherwise
   box-shadow: none;
   transition:
     box-shadow 0.2s ease,
