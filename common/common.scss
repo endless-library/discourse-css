@@ -19,8 +19,11 @@ $el-card-hover: 0 10px 24px rgb(0, 0, 0, 0.12);
   background: var(--tertiary-hover);
 }
 
-/* idk how to remove Docs the right way so its gonna be this */
-html.anon .sidebar-section-link-wrapper:has([data-link-name="Docs"]) {
+/* idk how to remove Docs the right way so its gonna be this.
+   Docs and Roster are librarians only; the el-librarian class comes from
+   javascripts/discourse/api-initializers/el-librarian-links.js */
+html:not(.el-librarian) .sidebar-section-link-wrapper:has([data-link-name="Docs"]),
+html:not(.el-librarian) .sidebar-section-link-wrapper:has([data-link-name="Roster"]) {
   display: none;
 }
 

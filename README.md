@@ -9,4 +9,5 @@ Spaghetti code for our beautiful discourse <3
   - `javascripts/discourse/api-initializers/el-event-poster.js` puts it at the top of the event post.
   - `scss/event-page.scss` styles it, and trims the plugin's own card (still rendered underneath) down to an RSVP bar: buttons, who's going, the creator's menu. The plugin itself is untouched.
   - Theme settings: `event poster enabled` (off = plugin card as normal), `event poster about label`.
+- **Librarian-only sidebar links**: Docs and Roster are hidden from everyone else (`el-librarian-links.js` + `common.scss`).
 - `javascripts/` - the event poster (above), the member spiral block and the mobile sidebar blocks
