@@ -27,6 +27,14 @@ html:not(.el-librarian) .sidebar-section-link-wrapper:has([data-link-name="Roste
   display: none;
 }
 
+/* Hide Categories, Tags, Chat Channels, and Direct Messages in Discourse Sidebar */
+.sidebar-section-wrapper[data-section-name="categories"],
+.sidebar-section-wrapper[data-section-name="tags"],
+.sidebar-section-wrapper[data-section-name="chat-channels"],
+.sidebar-section-wrapper[data-section-name="chat-dms"] {
+  display: none !important;
+}
+
 /* ------------------------------------------------------------------
    Sidebar rail (Instagram-style)
    On desktop with a mouse, the sidebar shows as a narrow icon rail and
