@@ -83,7 +83,9 @@ void main() {
   float started = smoothstep(u_pitch * 0.9, u_pitch * 0.9 + px, rArm);
 
   float ink = letters * started;
-  gl_FragColor = vec4(vec3(1.0 - ink), 1.0);
+  // black ink on a transparent canvas (premultiplied, so rgb stays 0), so the
+  // page behind shows through whatever colour it is
+  gl_FragColor = vec4(0.0, 0.0, 0.0, ink);
 }
 `;
 
@@ -144,7 +146,8 @@ const spiral = modifier((canvas, positional, { text, height }) => {
   }
 
   const gl = canvas.getContext("webgl", {
-    alpha: false,
+    alpha: true,
+    premultipliedAlpha: true,
     antialias: false,
     powerPreference: "low-power",
   });

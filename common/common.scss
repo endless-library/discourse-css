@@ -20,9 +20,10 @@ $el-card-hover: 0 10px 24px rgb(0, 0, 0, 0.12);
 }
 
 /* idk how to remove Docs the right way so its gonna be this.
-   Docs and Roster are librarians only; the el-librarian class comes from
+   Docs (now Wiki) and Roster are librarians only; the el-librarian class comes from
    javascripts/discourse/api-initializers/el-librarian-links.js */
 html:not(.el-librarian) .sidebar-section-link-wrapper:has([data-link-name="Docs"]),
+html:not(.el-librarian) .sidebar-section-link-wrapper:has([data-link-name="Wiki"]),
 html:not(.el-librarian) .sidebar-section-link-wrapper:has([data-link-name="Roster"]) {
   display: none;
 }
@@ -40,7 +41,8 @@ html:not(.el-librarian) .sidebar-section-link-wrapper:has([data-link-name="Roste
    On desktop with a mouse, the sidebar shows as a narrow icon rail and
    expands over the page on hover, on keyboard focus, or while the
    "More" menu is open. Touch devices, narrow screens, the admin area
-   and the hamburger "hide sidebar" toggle are left as Discourse has them.
+   and the hamburger "hide sidebar" toggle are left as Discourse has them
+   (on desktop with a mouse the hamburger is removed: see below).
    ------------------------------------------------------------------ */
 
 $rail-open: ":hover, :has(:focus-visible), :has(.sidebar-more-section-trigger[aria-expanded='true'])";
@@ -270,7 +272,7 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
   overflow: hidden;
   border: $el-card-border;
   border-radius: $el-card-radius;
-  background: #fff;
+  background: transparent; // the canvas is transparent too: the forum's background shows through
   cursor: pointer;
 
   &__canvas {
@@ -526,5 +528,39 @@ html:not(.mobile-view) .categories-and-latest {
       padding-top: 0.6rem;
       border-top: 1px solid #000;
     }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Header on desktop: no hamburger (the rail replaces it), logo flush left
+   Same conditions as the rail above.
+   ------------------------------------------------------------------ */
+@media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+  body.has-sidebar-page:not(.admin-interface) {
+    .d-header .header-sidebar-toggle {
+      display: none;
+    }
+
+    // the logo's column overlapped the toggle; it had a margin to clear it
+    .d-header .home-logo-wrapper-outlet {
+      margin-left: 0;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Upcoming events calendar (/upcoming-events): black borders
+   FullCalendar draws every line from --fc-border-color.
+   ------------------------------------------------------------------ */
+.discourse-post-event-upcoming-events #upcoming-events-calendar .fc {
+  --fc-border-color: #000;
+
+  .fc-scrollgrid,
+  .fc-scrollgrid td,
+  .fc-scrollgrid th,
+  .fc-theme-standard td,
+  .fc-theme-standard th,
+  .fc-theme-standard .fc-scrollgrid {
+    border-color: #000;
   }
 }
