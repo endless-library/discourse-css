@@ -262,6 +262,12 @@ html:not(.mobile-view) .topic-list.topic-cards-list .topic-card .topic-card__thu
   .rs-el-librarian-apps:not(:has(.el-apps)) {
     display: none;
   }
+
+  // phones (blocks above the topic list): the public Catalogue / Memberships /
+  // Media set isn't needed, the header's second row has them
+  &.el-mobile-blocks .rs-el-librarian-apps:has(.el-apps--public) {
+    display: none;
+  }
 }
 
 /* Member spiral block (Right Sidebar Blocks: el-member-spiral) */
